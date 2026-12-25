@@ -1,41 +1,38 @@
 const { createServer } = require("node:http");
+const { spawn } = require("node:child_process");
+const { join } = require("node:path");
 const next = require("next");
 
 async function main() {
-  const port = Number(process.env.PORT || 3000);
   const app = next({ dev: process.argv.includes("--dev") });
-
   await app.prepare();
-  const handleNext = app.getRequestHandler();
-  let ready = true;
 
-  const server = createServer((req, res) => {
-    if (req.url === "/healthz") {
-      res.writeHead(ready ? 200 : 503);
-      res.end(ready ? "ready" : "stopping");
-      return;
-    }
-
-    handleNext(req, res);
+  const worker = spawn(process.execPath, [join(__dirname, "worker.cjs")], {
+    stdio: "inherit",
   });
 
-  server.listen(port, () => {
-    console.log(`Server ready on http://localhost:${port}`);
+  const server = createServer(app.getRequestHandler());
+  server.listen(process.env.PORT || 3000);
+
+  let stopping = false;
+  worker.on("exit", (code) => {
+    if (!stopping) {
+      console.error(`Worker exited unexpectedly (code ${code})`);
+      server.close(() => process.exit(1));
+    }
   });
 
   function shutdown() {
-    ready = false;
-    server.close((error) => {
-      if (error) console.error(error);
-      process.exit(error ? 1 : 0);
-    });
+    stopping = true;
+    worker.kill("SIGTERM");
+    server.close();
   }
 
-  process.once("SIGTERM", shutdown);
   process.once("SIGINT", shutdown);
+  process.once("SIGTERM", shutdown);
 }
 
 main().catch((error) => {
-  console.error("Server startup failed:", error);
+  console.error(error);
   process.exit(1);
 });
