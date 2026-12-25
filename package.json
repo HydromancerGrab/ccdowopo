@@ -7,7 +7,6 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "postinstall": "sh ./finish.sh"
   },
   "dependencies": {
     "next": "16.5.3",
